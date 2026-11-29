@@ -3,6 +3,8 @@ import type { ConvertContext } from "../../ConvertContext"
 import { ShapePath } from "lbrnts"
 import { createPolygonPathFromOutline } from "../../helpers/polygonShape"
 import { createCirclePath } from "../../helpers/circleShape"
+import { createOvalPath } from "../../helpers/ovalShape"
+import { createPillPath } from "../../helpers/pillShape"
 import { addCopperGeometryToNetOrProject } from "../../helpers/addCopperGeometryToNetOrProject"
 import { createLayerShapePath } from "../../helpers/createLayerShapePath"
 
@@ -18,16 +20,23 @@ export const addHoleWithPolygonPad = (
     origin,
     includeCopper,
     includeSoldermask,
-    globalCopperSoldermaskMarginAdjustment,
     includeLayers,
   } = ctx
 
+  const rotation =
+    (((platedHole as { ccw_rotation?: number }).ccw_rotation ?? 0) * Math.PI) /
+    180
+
   // Create the polygon pad
-  if (platedHole.pad_outline.length >= 3 && includeCopper) {
+  if (
+    platedHole.pad_outline.length >= 3 &&
+    (includeCopper || includeSoldermask)
+  ) {
     const pad = createPolygonPathFromOutline({
       outline: platedHole.pad_outline,
       offsetX: platedHole.x + origin.x,
       offsetY: platedHole.y + origin.y,
+      rotation,
     })
 
     // Add the polygon pad if drawing copper
@@ -49,8 +58,6 @@ export const addHoleWithPolygonPad = (
 
     // Add soldermask opening if drawing soldermask
     if (includeSoldermask) {
-      // TODO: For polygon pads with soldermask margin, we need to implement proper
-      // polygon offsetting. For now, we use the pad vertices directly.
       if (includeLayers.includes("top") && topSoldermaskCutSetting) {
         project.children.push(
           createLayerShapePath({
@@ -76,18 +83,30 @@ export const addHoleWithPolygonPad = (
     }
   }
 
+  if (!includeCopper) return
+
+  const rawOffsetX = platedHole.hole_offset_x ?? 0
+  const rawOffsetY = platedHole.hole_offset_y ?? 0
+  const cos = rotation ? Math.cos(rotation) : 1
+  const sin = rotation ? Math.sin(rotation) : 0
+  const rotatedOffsetX = rotation
+    ? rawOffsetX * cos - rawOffsetY * sin
+    : rawOffsetX
+  const rotatedOffsetY = rotation
+    ? rawOffsetX * sin + rawOffsetY * cos
+    : rawOffsetY
+  const centerX = platedHole.x + rotatedOffsetX + origin.x
+  const centerY = platedHole.y + rotatedOffsetY + origin.y
+
   if (
     platedHole.hole_shape === "circle" &&
     platedHole.hole_diameter &&
-    includeCopper
+    platedHole.hole_diameter > 0
   ) {
-    const centerX = platedHole.x + platedHole.hole_offset_x + origin.x
-    const centerY = platedHole.y + platedHole.hole_offset_y + origin.y
-    const radius = platedHole.hole_diameter / 2
     const hole = createCirclePath({
       centerX,
       centerY,
-      radius,
+      radius: platedHole.hole_diameter / 2,
       segments: 64,
     })
 
@@ -99,23 +118,51 @@ export const addHoleWithPolygonPad = (
         isClosed: true,
       }),
     )
+    return
   }
+
   if (
-    platedHole.hole_shape === "pill" &&
-    platedHole.hole_diameter &&
-    includeCopper
+    platedHole.hole_shape === "oval" &&
+    platedHole.hole_width &&
+    platedHole.hole_width > 0 &&
+    platedHole.hole_height &&
+    platedHole.hole_height > 0
   ) {
-    const centerX = platedHole.x + platedHole.hole_offset_x + origin.x
-    const centerY = platedHole.y + platedHole.hole_offset_y + origin.y
-    const radius = platedHole.hole_diameter / 2
-    const hole = createCirclePath({
+    const hole = createOvalPath({
       centerX,
       centerY,
-      radius,
+      width: platedHole.hole_width,
+      height: platedHole.hole_height,
+      rotation,
       segments: 64,
     })
 
-    // Note: rotation is not supported for holes with polygon pad
+    project.children.push(
+      new ShapePath({
+        cutIndex: throughBoardCutSetting.index,
+        verts: hole.verts,
+        prims: hole.prims,
+        isClosed: true,
+      }),
+    )
+    return
+  }
+
+  if (
+    (platedHole.hole_shape === "pill" ||
+      platedHole.hole_shape === "rotated_pill") &&
+    platedHole.hole_width &&
+    platedHole.hole_width > 0 &&
+    platedHole.hole_height &&
+    platedHole.hole_height > 0
+  ) {
+    const hole = createPillPath({
+      centerX,
+      centerY,
+      width: platedHole.hole_width,
+      height: platedHole.hole_height,
+      rotation,
+    })
 
     project.children.push(
       new ShapePath({

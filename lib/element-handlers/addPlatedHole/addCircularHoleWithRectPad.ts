@@ -28,6 +28,10 @@ export const addCircularHoleWithRectPad = (
   const padWidth = platedHole.rect_pad_width
   const padHeight = platedHole.rect_pad_height
   const borderRadius = platedHole.rect_border_radius ?? 0
+  const padRotation =
+    (((platedHole as { rect_ccw_rotation?: number }).rect_ccw_rotation ?? 0) *
+      Math.PI) /
+    180
 
   // Create rectangle pad vertices
   const padPath = createRoundedRectPath({
@@ -36,6 +40,7 @@ export const addCircularHoleWithRectPad = (
     width: padWidth,
     height: padHeight,
     borderRadius,
+    rotation: padRotation,
   })
 
   // Add the rectangular pad if drawing copper
@@ -82,6 +87,7 @@ export const addCircularHoleWithRectPad = (
       width: smPadWidth,
       height: smPadHeight,
       borderRadius,
+      rotation: padRotation,
     })
     if (includeLayers.includes("top") && topSoldermaskCutSetting) {
       project.children.push(

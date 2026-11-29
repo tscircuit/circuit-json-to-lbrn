@@ -94,8 +94,8 @@ const getPlatedHolePunch = (
       )
       if (!drillDiameter) return undefined
       return {
-        centerX: centerX + hole.hole_offset_x,
-        centerY: centerY + hole.hole_offset_y,
+        centerX: centerX + (hole.hole_offset_x ?? 0),
+        centerY: centerY + (hole.hole_offset_y ?? 0),
       }
     }
     case "hole_with_polygon_pad": {
@@ -103,9 +103,20 @@ const getPlatedHolePunch = (
         hole.hole_diameter ??
         getDiameterFromSize(hole.hole_width, hole.hole_height)
       if (!drillDiameter || drillDiameter <= 0) return undefined
+      const rotation =
+        (((hole as { ccw_rotation?: number }).ccw_rotation ?? 0) * Math.PI) /
+        180
+      const rawOffsetX = hole.hole_offset_x ?? 0
+      const rawOffsetY = hole.hole_offset_y ?? 0
+      const rotatedOffsetX = rotation
+        ? rawOffsetX * Math.cos(rotation) - rawOffsetY * Math.sin(rotation)
+        : rawOffsetX
+      const rotatedOffsetY = rotation
+        ? rawOffsetX * Math.sin(rotation) + rawOffsetY * Math.cos(rotation)
+        : rawOffsetY
       return {
-        centerX: centerX + hole.hole_offset_x,
-        centerY: centerY + hole.hole_offset_y,
+        centerX: centerX + rotatedOffsetX,
+        centerY: centerY + rotatedOffsetY,
       }
     }
     default: {

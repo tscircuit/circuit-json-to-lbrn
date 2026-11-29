@@ -28,6 +28,10 @@ export const addPillHoleWithRectPad = (
   const padWidth = platedHole.rect_pad_width
   const padHeight = platedHole.rect_pad_height
   const borderRadius = platedHole.rect_border_radius ?? 0
+  const padRotation =
+    (((platedHole as { rect_ccw_rotation?: number }).rect_ccw_rotation ?? 0) *
+      Math.PI) /
+    180
 
   if (padWidth > 0 && padHeight > 0) {
     const padPath = createRoundedRectPath({
@@ -36,6 +40,7 @@ export const addPillHoleWithRectPad = (
       width: padWidth,
       height: padHeight,
       borderRadius,
+      rotation: padRotation,
     })
 
     // Add the rectangular pad if drawing copper
@@ -81,6 +86,7 @@ export const addPillHoleWithRectPad = (
         width: smPadWidth,
         height: smPadHeight,
         borderRadius,
+        rotation: padRotation,
       })
       if (includeLayers.includes("top") && topSoldermaskCutSetting) {
         project.children.push(
@@ -111,8 +117,8 @@ export const addPillHoleWithRectPad = (
   const holeHeight = platedHole.hole_height
 
   if (holeWidth > 0 && holeHeight > 0 && includeCopper) {
-    const holeCenterX = centerX + platedHole.hole_offset_x
-    const holeCenterY = centerY + platedHole.hole_offset_y
+    const holeCenterX = centerX + (platedHole.hole_offset_x ?? 0)
+    const holeCenterY = centerY + (platedHole.hole_offset_y ?? 0)
     const holePath = createPillPath({
       centerX: holeCenterX,
       centerY: holeCenterY,

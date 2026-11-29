@@ -13,6 +13,8 @@ export const addRectPcbHole = (
   const { project, throughBoardCutSetting, origin, includeCopper } = ctx
   const centerX = hole.x + origin.x
   const centerY = hole.y + origin.y
+  const rotation =
+    (((hole as { ccw_rotation?: number }).ccw_rotation ?? 0) * Math.PI) / 180
 
   // Add the hole - cut through the board
   if (hole.hole_width > 0 && hole.hole_height > 0 && includeCopper) {
@@ -22,6 +24,7 @@ export const addRectPcbHole = (
       width: hole.hole_width,
       height: hole.hole_height,
       borderRadius: 0, // no border radius for rect holes
+      rotation,
     })
     project.children.push(
       new ShapePath({

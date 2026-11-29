@@ -16,19 +16,25 @@ export interface CreatePolygonPathFromOutlineParams {
   outline: Array<{ x?: number | null; y?: number | null }>
   offsetX: number
   offsetY: number
+  rotation?: number
 }
 
 export const createPolygonPathFromOutline = ({
   outline,
   offsetX,
   offsetY,
+  rotation = 0,
 }: CreatePolygonPathFromOutlineParams): PolygonPath => {
   const verts: Point[] = []
+  const cos = rotation ? Math.cos(rotation) : 1
+  const sin = rotation ? Math.sin(rotation) : 0
 
   for (const point of outline) {
-    const x = (point.x ?? 0) + offsetX
-    const y = (point.y ?? 0) + offsetY
-    verts.push({ x, y })
+    const localX = point.x ?? 0
+    const localY = point.y ?? 0
+    const rotatedX = rotation ? localX * cos - localY * sin : localX
+    const rotatedY = rotation ? localX * sin + localY * cos : localY
+    verts.push({ x: rotatedX + offsetX, y: rotatedY + offsetY })
   }
 
   if (verts.length === 0) {
