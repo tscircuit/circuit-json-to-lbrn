@@ -2,6 +2,7 @@ import { Box, Point, Polygon } from "@flatten-js/core"
 import { ShapeGroup } from "lbrnts"
 import type { ConvertContext } from "./ConvertContext"
 import { getManifold } from "./getManifold"
+import { buildCrossSectionFromGeometries } from "./helpers/buildCrossSectionFromGeometries"
 import { createLayerShapePath } from "./helpers/createLayerShapePath"
 import { polygonToShapePathData } from "./polygon-to-shape-path"
 
@@ -138,20 +139,16 @@ export const createCopperCutFillForLayer = async ({
     const manifold = await getManifold()
     const { CrossSection } = manifold
 
-    // Collect all contours from all geometries
-    const allContours: Contour[] = []
-    for (const geom of allGeoms) {
-      const contours = polygonToContours(geom)
-      allContours.push(...contours.map(normalizeContourToCcw))
-    }
+    // Create a unified CrossSection from all copper geometries (the "inside"),
+    // preserving multi-face holes (e.g. copper pour inner rings).
+    const copperInside = buildCrossSectionFromGeometries({
+      geometries: allGeoms,
+      CrossSection,
+    })
 
-    if (allContours.length === 0) {
+    if (!copperInside) {
       return
     }
-
-    // Create a unified CrossSection from all copper contours (the "inside").
-    // NonZero with normalized winding avoids dropouts from mixed CW/CCW input.
-    const copperInside = new CrossSection(allContours, "NonZero")
 
     // Offset (expand) the copper outward by the margin to get the "outer boundary"
     // Positive delta expands outward

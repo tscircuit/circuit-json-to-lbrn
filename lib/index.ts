@@ -28,6 +28,7 @@ import {
 } from "./createToolingLayerForComponents"
 import { createTraceClearanceAreasForLayer } from "./createTraceClearanceAreasForLayer"
 import { addPcbBoard } from "./element-handlers/addPcbBoard"
+import { addPcbCopperPour } from "./element-handlers/addPcbCopperPour"
 import { addPcbCutout } from "./element-handlers/addPcbCutout"
 import { addPcbHole } from "./element-handlers/addPcbHole"
 import { addPcbTrace } from "./element-handlers/addPcbTrace"
@@ -641,6 +642,10 @@ export const convertCircuitJsonToLbrn = async (
 
   for (const trace of db.pcb_trace.list()) {
     addPcbTrace(trace, ctx)
+  }
+
+  for (const copperPour of db.pcb_copper_pour.list()) {
+    addPcbCopperPour(copperPour, ctx)
   }
 
   for (const board of db.pcb_board.list()) {
