@@ -117,8 +117,8 @@ export const addRotatedPillHoleWithRectPad = (
   const holeRotation = (platedHole.hole_ccw_rotation ?? 0) * (Math.PI / 180)
 
   if (holeWidth > 0 && holeHeight > 0 && includeCopper) {
-    const holeCenterX = centerX + platedHole.hole_offset_x
-    const holeCenterY = centerY + platedHole.hole_offset_y
+    const holeCenterX = centerX + (platedHole.hole_offset_x ?? 0)
+    const holeCenterY = centerY + (platedHole.hole_offset_y ?? 0)
     const holePath = createPillPath({
       centerX: holeCenterX,
       centerY: holeCenterY,

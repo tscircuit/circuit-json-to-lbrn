@@ -1,6 +1,7 @@
 import type { PcbHole } from "circuit-json"
 import type { ConvertContext } from "../../ConvertContext"
 import { addCirclePcbHole } from "./addCirclePcbHole"
+import { addSquarePcbHole } from "./addSquarePcbHole"
 import { addRectPcbHole } from "./addRectPcbHole"
 import { addOvalPcbHole } from "./addOvalPcbHole"
 import { addPillPcbHole } from "./addPillPcbHole"
@@ -13,8 +14,10 @@ import { addRotatedPillPcbHole } from "./addRotatedPillPcbHole"
 export const addPcbHole = (hole: PcbHole, ctx: ConvertContext): void => {
   switch (hole.hole_shape) {
     case "circle":
-    case "square":
       return addCirclePcbHole(hole, ctx)
+
+    case "square":
+      return addSquarePcbHole(hole, ctx)
 
     case "rect":
       return addRectPcbHole(hole, ctx)
@@ -28,9 +31,10 @@ export const addPcbHole = (hole: PcbHole, ctx: ConvertContext): void => {
     case "rotated_pill":
       return addRotatedPillPcbHole(hole, ctx)
 
-    default:
+    default: {
       // Type guard to ensure we handle all cases
       const _exhaustive: never = hole
       console.warn(`Unknown hole shape: ${(hole as any).hole_shape}`)
+    }
   }
 }
