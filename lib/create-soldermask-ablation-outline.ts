@@ -1,13 +1,14 @@
+import type { Box, Polygon } from "@flatten-js/core"
 import { ShapeGroup } from "lbrnts"
 import type { ConvertContext } from "./ConvertContext"
 import {
   type Contour,
   contourToPolygon,
   normalizeContourToCcw,
-  polygonToContours,
   signedArea,
 } from "./createCopperCutFillForLayer"
 import { getManifold } from "./getManifold"
+import { buildCrossSectionFromGeometries } from "./helpers/buildCrossSectionFromGeometries"
 import { createLayerShapePath } from "./helpers/createLayerShapePath"
 import { polygonToShapePathData } from "./polygon-to-shape-path"
 
@@ -25,19 +26,19 @@ export const createSoldermaskAblationOutline = async (
 
   if (!topSoldermaskAblationCutSetting) return
 
-  const copperContours: Contour[] = []
+  const copperGeometries: Array<Polygon | Box> = []
   for (const netGeometries of topCutNetGeoms.values()) {
-    for (const geometry of netGeometries) {
-      copperContours.push(
-        ...polygonToContours(geometry).map(normalizeContourToCcw),
-      )
-    }
+    copperGeometries.push(...netGeometries)
   }
-  if (copperContours.length === 0) return
+  if (copperGeometries.length === 0) return
 
   try {
     const { CrossSection } = await getManifold()
-    const copperArea = new CrossSection(copperContours, "NonZero")
+    const copperArea = buildCrossSectionFromGeometries({
+      geometries: copperGeometries,
+      CrossSection,
+    })
+    if (!copperArea) return
     const expandedCopperArea = copperArea.offset(
       soldermaskAblationClearance,
       "Round",
