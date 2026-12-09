@@ -54,7 +54,11 @@ export const addCircleSmtPad = (
     }
 
     // Add soldermask opening if drawing soldermask
-    if (includeSoldermask && soldermaskCutSetting) {
+    if (
+      includeSoldermask &&
+      soldermaskCutSetting &&
+      !smtPad.is_covered_with_solder_mask
+    ) {
       // Percent margin is additive and may be negative.
       // Absolute per-element margin and global adjustment are always applied.
       const elementWidth = 2 * outerRadius
