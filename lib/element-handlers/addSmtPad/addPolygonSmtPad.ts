@@ -50,7 +50,11 @@ export const addPolygonSmtPad = (
     }
 
     // Add soldermask opening if drawing soldermask
-    if (includeSoldermask && soldermaskCutSetting) {
+    if (
+      includeSoldermask &&
+      soldermaskCutSetting &&
+      !smtPad.is_covered_with_solder_mask
+    ) {
       // TODO: For polygon pads with soldermask margin, we need to implement proper
       // polygon offsetting. For now, we use the pad vertices directly.
       // Consider using a polygon offsetting library like polygon-offset or
