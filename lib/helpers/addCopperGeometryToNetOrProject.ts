@@ -1,7 +1,10 @@
 import type { ConvertContext } from "../ConvertContext"
 import { pathToPolygon } from "./pathToPolygon"
 
-const ensureGeometryMapsHaveNet = (ctx: ConvertContext, netId: string) => {
+export const ensureGeometryMapsHaveNet = (
+  ctx: ConvertContext,
+  netId: string,
+) => {
   if (!ctx.topCutNetGeoms.has(netId)) ctx.topCutNetGeoms.set(netId, [])
   if (!ctx.bottomCutNetGeoms.has(netId)) ctx.bottomCutNetGeoms.set(netId, [])
   if (!ctx.topScanNetGeoms.has(netId)) ctx.topScanNetGeoms.set(netId, [])

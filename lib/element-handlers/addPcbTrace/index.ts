@@ -4,6 +4,7 @@ import { splitRouteSegmentsByLayer } from "./splitRouteSegmentsByLayer"
 import { generateTracePolygons } from "./generateTracePolygons"
 import { unifyTracePolygons } from "./unifyTracePolygons"
 import Flatten from "@flatten-js/core"
+import { ensureGeometryMapsHaveNet } from "../../helpers/addCopperGeometryToNetOrProject"
 
 /**
  * Creates a circular polygon at the given center point.
@@ -55,17 +56,17 @@ export const addPcbTrace = (trace: PcbTrace, ctx: ConvertContext) => {
     return
   }
 
-  const netId = connMap.getNetConnectedToId(
-    trace.source_trace_id ?? trace.pcb_trace_id,
-  )
-
-  if (!netId) {
-    return
-  }
+  // Traces with no source trace (e.g. a <pcbtrace /> in a footprint) are not
+  // in any net, give them their own net so their copper is still drawn
+  const netId =
+    connMap.getNetConnectedToId(trace.source_trace_id ?? trace.pcb_trace_id) ??
+    `unconnected:${trace.pcb_trace_id}`
 
   if (!trace.route || trace.route.length < 2) {
     return
   }
+
+  ensureGeometryMapsHaveNet(ctx, netId)
 
   // Get trace width from route
   const wirePoint = trace.route.find((point) => {
