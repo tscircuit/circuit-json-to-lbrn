@@ -1,6 +1,7 @@
 import { Point, Polygon } from "@flatten-js/core"
 import { ShapeGroup, ShapePath } from "lbrnts"
 import type { ConvertContext } from "./ConvertContext"
+import { normalizeContourToCcw } from "./createCopperCutFillForLayer"
 import { getManifold } from "./getManifold"
 import { createLayerShapePath } from "./helpers/createLayerShapePath"
 import { polygonToShapePathData } from "./polygon-to-shape-path"
@@ -115,8 +116,11 @@ const createSoldermaskCureLayerForLayer = async ({
       return
     }
 
-    const boardOutline = new CrossSection([boardOutlineContour], "Positive")
-    const soldermaskOpenings = new CrossSection(allContours, "Positive")
+    const normalizedBoardOutline = normalizeContourToCcw(boardOutlineContour)
+    const normalizedOpenings = allContours.map(normalizeContourToCcw)
+
+    const boardOutline = new CrossSection([normalizedBoardOutline], "NonZero")
+    const soldermaskOpenings = new CrossSection(normalizedOpenings, "NonZero")
     const cureArea = boardOutline.subtract(soldermaskOpenings)
     const simplifiedArea = cureArea.simplify(0.001)
     const resultContours: Contour[] = simplifiedArea.toPolygons()
