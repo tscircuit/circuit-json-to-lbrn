@@ -27,7 +27,7 @@ export const createPointAdder = ({
   const { rotation = 0, rotationCenter, translation } = options
   const cos = Math.cos(rotation)
   const sin = Math.sin(rotation)
-  const effectiveCenter = rotationCenter ?? translation ?? { x: 0, y: 0 }
+  const effectiveCenter = rotationCenter ?? { x: 0, y: 0 }
 
   return (x: number, y: number) => {
     let px = x

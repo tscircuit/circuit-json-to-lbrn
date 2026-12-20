@@ -39,7 +39,16 @@ export const splitRouteSegmentsByLayer = (
     if (isWirePoint && "layer" in point && point.layer) {
       const pointLayer = point.layer as "top" | "bottom" | string
       if (pointLayer !== "top" && pointLayer !== "bottom") {
-        continue // Skip inner layers
+        // Inner layer breaks continuity on outer layers - flush current segment
+        if (currentLayer && currentSegment.length > 0) {
+          if (!layerSegments.has(currentLayer)) {
+            layerSegments.set(currentLayer, [])
+          }
+          layerSegments.get(currentLayer)!.push(currentSegment)
+        }
+        currentSegment = []
+        currentLayer = null
+        continue
       }
 
       // If layer changed (shouldn't happen without via, but handle it)

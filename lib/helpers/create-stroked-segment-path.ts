@@ -16,7 +16,14 @@ export const createStrokedSegmentPath = ({
   const deltaX = end.x - start.x
   const deltaY = end.y - start.y
   const segmentLength = Math.hypot(deltaX, deltaY)
-  if (segmentLength === 0) return null
+  if (
+    !Number.isFinite(segmentLength) ||
+    segmentLength === 0 ||
+    !Number.isFinite(strokeWidth) ||
+    strokeWidth <= 0
+  ) {
+    return null
+  }
 
   return createPillPath({
     centerX: (start.x + end.x) / 2 + origin.x,
